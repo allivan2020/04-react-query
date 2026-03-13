@@ -1,12 +1,5 @@
 import axios from 'axios';
-import type { Movie } from '../types/movie';
-
-interface TMDBResponse {
-  results: Movie[];
-  page: number;
-  total_results: number;
-  total_pages: number;
-}
+import { type MoviesResponse } from '../types/movie';
 
 const API = axios.create({
   baseURL: 'https://api.themoviedb.org/3/',
@@ -16,12 +9,17 @@ const API = axios.create({
   },
 });
 
-export const fetchMovies = async (query: string): Promise<Movie[]> => {
-  const response = await API.get<TMDBResponse>('search/movie', {
+export const fetchMovies = async (
+  query: string,
+  page: number,
+): Promise<MoviesResponse> => {
+  const response = await API.get<MoviesResponse>('search/movie', {
     params: {
       query,
+      page,
       language: 'en-US',
+      include_adult: false,
     },
   });
-  return response.data.results;
+  return response.data;
 };

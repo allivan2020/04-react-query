@@ -1,4 +1,6 @@
-import toast, { Toaster } from 'react-hot-toast';
+import ReactPaginate from 'react-paginate';
+
+import { Toaster } from 'react-hot-toast';
 import { useState } from 'react';
 import css from './App.module.css';
 import type { Movie } from '../../types/movie';
@@ -8,41 +10,58 @@ import MovieGrid from '../MovieGrid/MovieGrid';
 import Loader from '../Loader/Loader';
 import ErrorMessage from '../ErrorMessage/ErrorMessage';
 import MovieModal from '../MovieModal/MovieModal';
+import { useQuery } from '@tanstack/react-query';
 
 function App() {
-  const [movies, setMovies] = useState<Movie[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [isError, setIsError] = useState<boolean>(false);
   const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
+  const [query, setQuery] = useState<string>('');
+  const [page, setPage] = useState<number>(1);
 
-  const handleSearch = async (query: string) => {
-    setIsError(false);
-    setMovies([]);
-    setIsLoading(true);
-    try {
-      const data = await fetchMovies(query);
-      if (data.length === 0) {
-        toast.error('No movies found for your request.');
-        return;
-      }
-      setMovies(data);
-    } catch {
-      setIsError(true);
-      // Тостер для ошибки — требование ТЗ
-    } finally {
-      setIsLoading(false);
-    }
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ['movies', query, page],
+    queryFn: () => fetchMovies(query, page),
+    enabled: query.length > 0,
+
+    placeholderData: (previousData) => previousData,
+  });
+
+  const handleSearch = (newQuery: string) => {
+    setQuery(newQuery);
+    setPage(1);
   };
+
+  const movies = data?.results || [];
+  const totalPages = data?.total_pages || 0;
 
   return (
     <div className={css.app}>
       <Toaster position="top-right" />
       <SearchBar onSubmit={handleSearch} />
+
       {isError && <ErrorMessage />}
+
       {isLoading && <Loader />}
+
       {!isLoading && !isError && movies.length > 0 && (
-        <MovieGrid movies={movies} onSelect={setSelectedMovie} />
+        <>
+          <MovieGrid movies={movies} onSelect={setSelectedMovie} />
+
+          {totalPages > 1 && (
+            <ReactPaginate
+              pageCount={totalPages}
+              pageRangeDisplayed={5}
+              marginPagesDisplayed={1}
+              onPageChange={({ selected }) => setPage(selected + 1)}
+              forcePage={page - 1}
+              containerClassName={css.pagination}
+              activeClassName={css.active}
+              nextLabel="→"
+              previousLabel="←"
+            />
+          )}
+        </>
       )}
+
       {selectedMovie && (
         <MovieModal
           movie={selectedMovie}
