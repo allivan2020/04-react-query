@@ -1,5 +1,12 @@
 import axios from 'axios';
-import { type MoviesResponse } from '../types/movie';
+import { type Movie } from '../types/movie';
+
+export interface MoviesResponse {
+  results: Movie[];
+  total_pages: number;
+  total_results: number;
+  page: number;
+}
 
 const API = axios.create({
   baseURL: 'https://api.themoviedb.org/3/',

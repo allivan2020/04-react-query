@@ -1,6 +1,7 @@
 import ReactPaginate from 'react-paginate';
+import { useEffect } from 'react';
 
-import { Toaster } from 'react-hot-toast';
+import toast, { Toaster } from 'react-hot-toast';
 import { useState } from 'react';
 import css from './App.module.css';
 import type { Movie } from '../../types/movie';
@@ -17,12 +18,11 @@ function App() {
   const [query, setQuery] = useState<string>('');
   const [page, setPage] = useState<number>(1);
 
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError, isSuccess } = useQuery({
     queryKey: ['movies', query, page],
     queryFn: () => fetchMovies(query, page),
     enabled: query.length > 0,
-
-    placeholderData: (previousData) => previousData,
+    placeholderData: (prev) => prev,
   });
 
   const handleSearch = (newQuery: string) => {
@@ -32,6 +32,12 @@ function App() {
 
   const movies = data?.results || [];
   const totalPages = data?.total_pages || 0;
+
+  useEffect(() => {
+    if (isSuccess && query !== '' && movies.length === 0) {
+      toast.error('No movies found for your request.');
+    }
+  }, [isSuccess, movies.length, query]);
 
   return (
     <div className={css.app}>
